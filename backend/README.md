@@ -28,4 +28,4 @@ Before enabling customer data, implement:
 
 ## Current status
 
-Only the boundary and deployment requirements are documented. No conversion endpoint is advertised as live.
+The project API is disabled outside Flask test mode. The static Studio is a non-production interface; no customer submissions are accepted. See [the pinned EFRAG 2.0.1 intake and acceptance gate](../docs/EF360_EFRAG_201_QA.md) for the public-sample runner and outstanding checks. No report conversion or download endpoint is live.
