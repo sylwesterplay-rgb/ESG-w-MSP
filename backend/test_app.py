@@ -64,3 +64,11 @@ def test_conversion_remains_fail_closed(client):
     conversion = client.post(f"/api/projects/{project_id}/convert")
     assert conversion.status_code == 503
     assert conversion.json["error"] == "conversion_not_enabled"
+
+
+def test_public_project_api_is_closed(tmp_path, monkeypatch):
+    monkeypatch.setattr(MODULE, "PROJECTS_ROOT", tmp_path / "projects")
+    monkeypatch.setitem(MODULE.app.config, "TESTING", False)
+    response = MODULE.app.test_client().post("/api/projects", json={"company_name": "Test", "standard": "VS", "reporting_period": "2026"})
+    assert response.status_code == 503
+    assert not (tmp_path / "projects").exists()
