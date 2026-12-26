@@ -66,8 +66,8 @@
         <input id="reporting_period" name="reporting_period" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" required placeholder="2026">
 
         <div class="studio-actions">
-          <button class="studio-button" type="submit">Utwórz projekt</button>
-          <button class="studio-button secondary" type="button" id="reload-project">Odczytaj zapisany</button>
+          <button class="studio-button" type="submit" disabled>Utwórz projekt</button>
+          <button class="studio-button secondary" type="button" id="reload-project" disabled>Odczytaj zapisany</button>
         </div>
       </form>
       <dl class="studio-kv" id="project-summary" hidden>
@@ -111,7 +111,8 @@
   const saveData = document.querySelector('#save-data');
   const uploadEvidence = document.querySelector('#upload-evidence');
   const evidenceInput = document.querySelector('#evidence');
-  let projectId = localStorage.getItem('esg360_project_id') || '';
+  let projectId = '';
+  let projectsEnabled = false;
 
   function status(message, state) {
     statusEl.textContent = message;
@@ -150,6 +151,7 @@
   }
 
   async function loadProject() {
+    if (!projectsEnabled) return;
     if (!projectId) { status('Backend dostępny. Utwórz pierwszy projekt.', 'success'); return; }
     try { setProject(await request('/projects/' + encodeURIComponent(projectId))); status('Projekt został odczytany.', 'success'); }
     catch (error) { localStorage.removeItem('esg360_project_id'); projectId = ''; status('Nie znaleziono zapisanego projektu. Utwórz nowy.', ''); }
@@ -157,6 +159,7 @@
 
   document.querySelector('#project-form').addEventListener('submit', async event => {
     event.preventDefault();
+    if (!projectsEnabled) return;
     try {
       const body = {
         company_name: document.querySelector('#company_name').value.trim(),
@@ -189,8 +192,14 @@
 
   document.querySelector('#reload-project').addEventListener('click', loadProject);
 
-  request('/health').then(data => status(data.conversion_enabled ? 'Backend EFRAG aktywny.' : 'Backend dostępny, ale konwersja EFRAG jest jeszcze zablokowana.', data.conversion_enabled ? 'success' : '')).catch(() => status('Backend nie jest jeszcze podłączony do tej strony.', 'error'));
-  loadProject();
+  request('/health').then(data => {
+    projectsEnabled = data.projects_enabled === true && data.production === true;
+    if (!projectsEnabled) { status('Tryb testowy. Nie wprowadzaj danych firmy — zapis projektów jest wyłączony.', ''); return; }
+    document.querySelector('#project-form button[type=submit]').disabled = false;
+    document.querySelector('#reload-project').disabled = false;
+    projectId = localStorage.getItem('esg360_project_id') || '';
+    loadProject();
+  }).catch(() => status('Backend nie jest jeszcze podłączony do tej strony.', 'error'));
 })();
 </script>
 </body>
