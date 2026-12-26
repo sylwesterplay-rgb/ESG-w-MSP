@@ -20,6 +20,14 @@ from werkzeug.utils import secure_filename
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 20 * 1024 * 1024
 
+
+@app.before_request
+def block_customer_data():
+    # Only the Flask test client may use this unfinished storage boundary.
+    if request.path.startswith("/api/projects") and not app.testing:
+        return jsonify({"error": "project_api_not_enabled"}), 503
+    return None
+
 DATA_ROOT = Path(os.environ.get("ESG360_DATA_ROOT", "./.data")).resolve()
 PROJECTS_ROOT = DATA_ROOT / "projects"
 ALLOWED_EVIDENCE_EXTENSIONS = {"pdf", "docx", "xlsx", "xls", "png", "jpg", "jpeg"}
@@ -65,6 +73,7 @@ def health():
             "status": "scaffold",
             "production": False,
             "conversion_enabled": False,
+            "projects_enabled": False,
             "storage": "local-development-only",
         }
     )
@@ -72,7 +81,9 @@ def health():
 
 @app.post("/api/projects")
 def create_project():
-    body = request.get_json(silent=True) or {}
+    body = request.get_json(silent=True)
+    if not isinstance(body, dict):
+        return jsonify({"error": "json_object_required"}), 400
     company_name = str(body.get("company_name", "")).strip()
     standard = str(body.get("standard", "VS")).strip().upper()
     reporting_period = str(body.get("reporting_period", "")).strip()
