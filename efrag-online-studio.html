@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ESG360 Online Studio | Raportowanie VS/VSME</title>
+  <meta name="description" content="Workspace ESG360 Academy do przygotowania danych raportowych VS/VSME.">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .studio-shell{max-width:980px;margin:0 auto;padding:48px 20px}
+    .studio-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+    .studio-card{background:#fff;border:1px solid #dfe7e5;border-radius:16px;padding:24px;box-shadow:0 8px 24px rgba(20,50,45,.06)}
+    .studio-card h2{margin-top:0}
+    .studio-card label{display:block;font-weight:700;margin:16px 0 6px}
+    .studio-card input,.studio-card select,.studio-card textarea{width:100%;box-sizing:border-box;border:1px solid #b9c9c5;border-radius:8px;padding:11px;font:inherit}
+    .studio-card textarea{min-height:180px;resize:vertical}
+    .studio-card input:focus,.studio-card select:focus,.studio-card textarea:focus{outline:3px solid rgba(100,211,185,.35);border-color:#238c78}
+    .studio-status{padding:12px;border-radius:8px;background:#eef5f3;margin-bottom:16px}
+    .studio-status[data-state=error]{background:#fff0ee;color:#8b2c20}
+    .studio-status[data-state=success]{background:#edf9f1;color:#176b3a}
+    .studio-muted{color:#5d6b68;font-size:.92rem}
+    .studio-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+    .studio-button{border:0;border-radius:8px;padding:11px 16px;font-weight:700;cursor:pointer;background:#153c36;color:#fff}
+    .studio-button.secondary{background:#e8f2ef;color:#153c36}
+    .studio-button:disabled{opacity:.55;cursor:not-allowed}
+    .studio-kv{display:grid;grid-template-columns:130px 1fr;gap:8px;margin:16px 0}
+    .studio-kv dt{font-weight:700}.studio-kv dd{margin:0;word-break:break-word}
+    @media (max-width:760px){.studio-grid{grid-template-columns:1fr}.studio-shell{padding:30px 16px}}
+  </style>
+</head>
+<body>
+<header class="site-header">
+  <div class="container header-inner">
+    <a class="brand" href="index.html" aria-label="ESG360 Academy — strona główna">
+      <span class="brand-type"><strong>ESG<span>360</span></strong><small>ACADEMY</small></span>
+    </a>
+    <nav aria-label="Menu główne">
+      <a href="index.html">Start</a>
+      <a href="vsme-30-krokow.html">VSME w 30 krokach</a>
+      <a href="kontakt.html">Kontakt</a>
+    </nav>
+  </div>
+</header>
+
+<main class="studio-shell">
+  <p class="eyebrow dark">ESG360 ACADEMY / ONLINE STUDIO</p>
+  <h1>Przygotuj dane do raportu VS/VSME</h1>
+  <p class="studio-muted">Zapisz projekt firmy, dane raportowe i dowody. Generowanie raportu zostanie uruchomione dopiero po podłączeniu zweryfikowanego silnika EFRAG.</p>
+
+  <div id="status" class="studio-status" role="status">Sprawdzam dostępność backendu…</div>
+
+  <div class="studio-grid">
+    <section class="studio-card" aria-labelledby="project-heading">
+      <h2 id="project-heading">1. Projekt firmy</h2>
+      <form id="project-form">
+        <label for="company_name">Nazwa firmy</label>
+        <input id="company_name" name="company_name" required maxlength="200" autocomplete="organization">
+
+        <label for="standard">Standard</label>
+        <select id="standard" name="standard">
+          <option value="VS">VS — Voluntary Standard</option>
+          <option value="VSME">VSME</option>
+        </select>
+
+        <label for="reporting_period">Rok raportowania</label>
+        <input id="reporting_period" name="reporting_period" inputmode="numeric" pattern="[0-9]{4}" minlength="4" maxlength="4" required placeholder="2026">
+
+        <div class="studio-actions">
+          <button class="studio-button" type="submit">Utwórz projekt</button>
+          <button class="studio-button secondary" type="button" id="reload-project">Odczytaj zapisany</button>
+        </div>
+      </form>
+      <dl class="studio-kv" id="project-summary" hidden>
+        <dt>ID projektu</dt><dd id="project-id"></dd>
+        <dt>Status</dt><dd id="project-state"></dd>
+      </dl>
+    </section>
+
+    <section class="studio-card" aria-labelledby="data-heading">
+      <h2 id="data-heading">2. Dane i dowody</h2>
+      <label for="disclosures">Dane raportowe JSON</label>
+      <textarea id="disclosures" spellcheck="false" placeholder='{"entity_name":"…","employees":0}'></textarea>
+      <p class="studio-muted">To pole jest technicznym etapem roboczym. Docelowo zostanie zastąpione formularzem krok po kroku.</p>
+      <div class="studio-actions">
+        <button class="studio-button" type="button" id="save-data" disabled>Zapisz dane</button>
+      </div>
+
+      <label for="evidence">Dowód lub załącznik</label>
+      <input id="evidence" type="file" accept=".pdf,.docx,.xlsx,.xls,.png,.jpg,.jpeg">
+      <div class="studio-actions">
+        <button class="studio-button secondary" type="button" id="upload-evidence" disabled>Dodaj dowód</button>
+      </div>
+      <ul id="evidence-list"></ul>
+    </section>
+  </div>
+
+  <section class="studio-card" aria-labelledby="report-heading" style="margin-top:24px">
+    <h2 id="report-heading">3. Walidacja i raport</h2>
+    <p class="studio-muted">Raport EFRAG będzie można wygenerować dopiero po wdrożeniu i przetestowaniu oficjalnego konwertera na backendzie Python/Flask.</p>
+    <button class="studio-button" type="button" id="convert" disabled>Generuj raport EFRAG — oczekuje na backend</button>
+  </section>
+</main>
+
+<script>
+(() => {
+  const apiBase = window.ESG360_API_BASE || document.querySelector('meta[name="api-base"]')?.content || '/api';
+  const statusEl = document.querySelector('#status');
+  const projectSummary = document.querySelector('#project-summary');
+  const projectIdEl = document.querySelector('#project-id');
+  const projectStateEl = document.querySelector('#project-state');
+  const saveData = document.querySelector('#save-data');
+  const uploadEvidence = document.querySelector('#upload-evidence');
+  const evidenceInput = document.querySelector('#evidence');
+  let projectId = localStorage.getItem('esg360_project_id') || '';
+
+  function status(message, state) {
+    statusEl.textContent = message;
+    statusEl.dataset.state = state || '';
+  }
+
+  function setProject(project) {
+    projectId = project.id;
+    localStorage.setItem('esg360_project_id', projectId);
+    projectSummary.hidden = false;
+    projectIdEl.textContent = project.id;
+    projectStateEl.textContent = project.status || 'draft';
+    saveData.disabled = false;
+    uploadEvidence.disabled = false;
+    document.querySelector('#company_name').value = project.company_name || '';
+    document.querySelector('#standard').value = project.standard || 'VS';
+    document.querySelector('#reporting_period').value = project.reporting_period || '';
+    document.querySelector('#disclosures').value = JSON.stringify(project.disclosures || {}, null, 2);
+    renderEvidence(project.evidence || []);
+  }
+
+  function renderEvidence(items) {
+    const list = document.querySelector('#evidence-list');
+    list.replaceChildren(...items.map(item => {
+      const li = document.createElement('li');
+      li.textContent = item.original_name + ' — skan: ' + item.scan_status;
+      return li;
+    }));
+  }
+
+  async function request(url, options) {
+    const response = await fetch(apiBase + url, options);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.error || 'Błąd serwera');
+    return data;
+  }
+
+  async function loadProject() {
+    if (!projectId) { status('Backend dostępny. Utwórz pierwszy projekt.', 'success'); return; }
+    try { setProject(await request('/projects/' + encodeURIComponent(projectId))); status('Projekt został odczytany.', 'success'); }
+    catch (error) { localStorage.removeItem('esg360_project_id'); projectId = ''; status('Nie znaleziono zapisanego projektu. Utwórz nowy.', ''); }
+  }
+
+  document.querySelector('#project-form').addEventListener('submit', async event => {
+    event.preventDefault();
+    try {
+      const body = {
+        company_name: document.querySelector('#company_name').value.trim(),
+        standard: document.querySelector('#standard').value,
+        reporting_period: document.querySelector('#reporting_period').value.trim()
+      };
+      setProject(await request('/projects', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)}));
+      status('Projekt utworzony i zapisany lokalnie jako aktywny.', 'success');
+    } catch (error) { status(error.message, 'error'); }
+  });
+
+  saveData.addEventListener('click', async () => {
+    try {
+      const disclosures = JSON.parse(document.querySelector('#disclosures').value || '{}');
+      await request('/projects/' + encodeURIComponent(projectId) + '/disclosures', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(disclosures)});
+      status('Dane raportowe zapisane.', 'success');
+    } catch (error) { status(error.message === 'Unexpected end of JSON input' ? 'Dane JSON są niepoprawne.' : error.message, 'error'); }
+  });
+
+  uploadEvidence.addEventListener('click', async () => {
+    if (!evidenceInput.files[0]) { status('Wybierz plik dowodowy.', 'error'); return; }
+    try {
+      const form = new FormData(); form.append('file', evidenceInput.files[0]);
+      const item = await request('/projects/' + encodeURIComponent(projectId) + '/evidence', {method:'POST', body:form});
+      const project = await request('/projects/' + encodeURIComponent(projectId));
+      setProject(project); evidenceInput.value = '';
+      status('Dowód zapisany. Status skanu: ' + item.scan_status + '.', 'success');
+    } catch (error) { status(error.message, 'error'); }
+  });
+
+  document.querySelector('#reload-project').addEventListener('click', loadProject);
+
+  request('/health').then(data => status(data.conversion_enabled ? 'Backend EFRAG aktywny.' : 'Backend dostępny, ale konwersja EFRAG jest jeszcze zablokowana.', data.conversion_enabled ? 'success' : '')).catch(() => status('Backend nie jest jeszcze podłączony do tej strony.', 'error'));
+  loadProject();
+})();
+</script>
+</body>
+</html>
