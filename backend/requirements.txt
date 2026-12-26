@@ -1,0 +1,4 @@
+Flask>=3.1,<4
+Werkzeug>=3.1,<4
+# Install the official converter separately on the approved Python backend:
+# pip install "git+https://github.com/EFRAG-EU/Digital-Template-to-XBRL-Converter.git"
