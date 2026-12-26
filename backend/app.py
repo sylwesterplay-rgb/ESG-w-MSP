@@ -81,7 +81,7 @@ def create_project():
         return jsonify({"error": "company_name_required"}), 400
     if standard not in ALLOWED_STANDARDS:
         return jsonify({"error": "unsupported_standard"}), 400
-    if not re.fullmatch(r"\\d{4}", reporting_period):
+    if not re.fullmatch(r"\d{4}", reporting_period):
         return jsonify({"error": "reporting_period_must_be_year"}), 400
 
     project = {
